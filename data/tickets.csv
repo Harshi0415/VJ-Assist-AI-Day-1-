@@ -1,0 +1,27 @@
+
+ticket_id,customer_name,product,issue_text,priority,category,status,created_at
+TKT001,Rahul,Web Portal,Login page shows invalid credentials,High,Authentication,Open,2026-12-01
+TKT002,Priya,CRM System,Dashboard takes too long to load,Medium,Performance,Open,2026-12-01
+TKT003,Arjun,Mobile App,Application crashes during startup,Critical,Bug,Open,2026-12-01
+TKT004,Sneha,Cloud Platform,Unable to upload files to cloud,High,Cloud,In Progress,2026-12-01
+TKT005,Kiran,Web Portal,Password reset email is not received,Medium,Authentication,Open,2026-12-01
+TKT006,Divya,CRM System,Customer records are missing,High,Data Issue,Open,2026-12-01
+TKT007,Manoj,Mobile App,App notifications are not working,Low,Feature,Resolved,2026-12-01
+TKT008,Anjali,Cloud Platform,Server returns internal server error,Critical,Server,Open,2026-12-01
+TKT009,Vikram,Web Portal,Page layout breaks on mobile devices,Medium,UI,In Progress,2026-12-01
+TKT010,Meena,CRM System,Unable to export customer reports,High,Data Issue,Open,2026-12-01
+TKT011,Ajay,Mobile App,Profile picture upload fails,Medium,Bug,Open,2026-12-01
+TKT012,Keerthi,Cloud Platform,Cloud deployment failed,High,Deployment,Open,2026-12-01
+TKT013,Suresh,Web Portal,Website displays a blank screen,Critical,Bug,Open,2026-12-01
+TKT014,Lakshmi,CRM System,Search function returns incorrect results,Medium,Search,In Progress,2026-12-01
+TKT015,Rohit,Mobile App,Unable to update application,Low,Update,Open,2026-12-01
+TKT016,Pooja,Cloud Platform,Database connection timeout,Critical,Database,Open,2026-12-01
+TKT017,Varun,Web Portal,Registration form validation error,Medium,Validation,Resolved,2026-12-01
+TKT018,Nisha,CRM System,Duplicate invoices generated,High,Billing,Open,2026-12-01
+TKT019,Aditya,Mobile App,Application freezes during payment,Critical,Payment,Open,2026-12-01
+TKT020,Swathi,Cloud Platform,Storage limit warning appears incorrectly,Low,Cloud,Resolved,2026-12-01
+TKT021,Teja,Web Portal,Unable to access admin dashboard,High,Authentication,Open,2026-12-02
+TKT022,Harsha,CRM System,Email integration is disconnected,Medium,Integration,In Progress,2026-12-02
+TKT023,Deepika,Mobile App,Incorrect order status displayed,Medium,Data Issue,Open,2026-12-02
+TKT024,Chandu,Cloud Platform,API requests returning 503 errors,Critical,API,Open,2026-12-02
+TKT025,Anu,Web Portal,Need option to download reports,Low,Feature,Open,2026-12-02
