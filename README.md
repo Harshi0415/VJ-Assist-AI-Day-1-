@@ -1,6 +1,5 @@
 # Day 1: Day 1 - Build the Foundation for Smart Support Ticket Classifier API
 
-Describe your solution, how to run it and how you tested it.
 SOLUTION :
 VJ Assist AI is a smart support ticket classifier API developed using python and FastAPI.It is designed to help supoort team manage customer support requests efficiently.
 For Day-1 ,I developed the backend foundation of the application.The project uses a CSV dataset containing 25 realistic customer support tickets related to web applications,CRMsystems,
@@ -47,3 +46,8 @@ Test Case 4: Invalid Ticket ID
 Endpoint: /tickets/TKT999
 Result: Returns HTTP 404 with the message "Ticket not found".
 status: passed.
+
+
+All four test cases were executed successfully. The API returned the expected JSON responses and handled invalid ticket IDs correctly.
+
+The Day 1 backend foundation is completed successfully and is ready for further development.
