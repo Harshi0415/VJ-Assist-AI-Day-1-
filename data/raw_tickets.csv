@@ -1,0 +1,34 @@
+
+ticket_id,subject,description,priority,channel,category
+TKT001,Login failure,Unable to login after resetting my password,High,Email,Account
+TKT002,Application crash,Mobile application crashes when opening dashboard,Critical,Chat,Bug
+TKT003,Slow server,Cloud server response time is extremely slow,High,Portal,Technical
+TKT004,Billing address,Need to update my registered billing address,Low,Email,Billing
+TKT005,Report generation,Unable to generate monthly sales report,Medium,Portal,Technical
+TKT006,Payment failure,Payment failed but money was deducted from my account,Critical,Chat,Billing
+TKT007,Server error,Website displays internal server error 500,High,Portal,Bug
+TKT008,Storage request,Need additional cloud storage capacity,Low,Email,Feature Request
+TKT009,Customer records,Customer records are not updating correctly,High,Portal,Bug
+TKT010,Password reset,Password reset email is not received,Medium,Email,Account
+TKT011,Slow application,Application takes too long to load,Medium,Chat,Technical
+TKT012,Excel export,Please add export to Excel functionality,Low,Portal,Feature Request
+TKT013,Production outage,URGENT production server is completely DOWN,Critical,Chat,Technical
+TKT014,Duplicate invoice,Two invoices generated for the same order,High,Email,Billing
+TKT015,Profile update,Unable to update profile information,Medium,Portal,Account
+TKT016,Search error,Search functionality returns incorrect results,High,Portal,Bug
+TKT017,Dark mode,Please add dark mode to the dashboard,Low,Chat,Feature Request
+TKT018,Database timeout,Database connection timeout error,High,Email,Technical
+TKT019,Invoice download,Unable to download monthly invoice,Medium,Portal,Billing
+TKT020,Blank screen,Website shows a blank screen after login,Critical,Chat,Bug
+TKT021,Multi user access,Need support for multiple user access,Low,Portal,Feature Request
+TKT022,Authentication error,Two factor authentication is not working,High,Email,Account
+TKT023,Cloud charges,Unexpected increase in monthly cloud charges,Medium,Email,Billing
+TKT024,Checkout crash,Application closes during checkout, ,Chat,Bug
+TKT025,Automated reports,Need automated report scheduling,Low,Portal,Feature Request
+TKT026,Admin access,Unable to access admin panel after deployment,High,Portal,
+TKT027,Cloud backup,Cloud backup has failed repeatedly,High,Email,Technical
+TKT028,Tax calculation,Incorrect tax amount displayed during payment,High,Chat,Bug
+TKT029,Subscription charges,Please explain subscription renewal charges,Low,Email,Billing
+TKT030,File upload,Application freezes when uploading large files,Medium,Portal,Bug
+TKT031,,,Medium,Email,Technical
+TKT032,Network issue,Network connection failed repeatedly,,,

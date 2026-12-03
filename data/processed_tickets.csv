@@ -1,0 +1,32 @@
+ticket_id,subject,description,priority,channel,category,model_text,text_length,word_count,has_urgent_words
+TKT001,login failure,unable to login after resetting my password,high,email,account,login failure unable to login after resetting my password,57,9,False
+TKT002,application crash,mobile application crashes when opening dashboard,critical,chat,bug,application crash mobile application crashes when opening dashboard,67,8,False
+TKT003,slow server,cloud server response time is extremely slow,high,portal,technical,slow server cloud server response time is extremely slow,56,9,False
+TKT004,billing address,need to update my registered billing address,low,email,billing,billing address need to update my registered billing address,60,9,False
+TKT005,report generation,unable to generate monthly sales report,medium,portal,technical,report generation unable to generate monthly sales report,57,8,False
+TKT006,payment failure,payment failed but money was deducted from my account,critical,chat,billing,payment failure payment failed but money was deducted from my account,69,11,True
+TKT007,server error,website displays internal server error 500,high,portal,bug,server error website displays internal server error 500,55,8,True
+TKT008,storage request,need additional cloud storage capacity,low,email,feature request,storage request need additional cloud storage capacity,54,7,False
+TKT009,customer records,customer records are not updating correctly,high,portal,bug,customer records customer records are not updating correctly,60,8,False
+TKT010,password reset,password reset email is not received,medium,email,account,password reset password reset email is not received,51,8,False
+TKT011,slow application,application takes too long to load,medium,chat,technical,slow application application takes too long to load,51,8,False
+TKT012,excel export,please add export to excel functionality,low,portal,feature request,excel export please add export to excel functionality,53,8,False
+TKT013,production outage,urgent production server is completely down,critical,chat,technical,production outage urgent production server is completely down,61,8,True
+TKT014,duplicate invoice,two invoices generated for the same order,high,email,billing,duplicate invoice two invoices generated for the same order,59,9,False
+TKT015,profile update,unable to update profile information,medium,portal,account,profile update unable to update profile information,51,7,False
+TKT016,search error,search functionality returns incorrect results,high,portal,bug,search error search functionality returns incorrect results,59,7,True
+TKT017,dark mode,please add dark mode to the dashboard,low,chat,feature request,dark mode please add dark mode to the dashboard,47,9,False
+TKT018,database timeout,database connection timeout error,high,email,technical,database timeout database connection timeout error,50,6,True
+TKT019,invoice download,unable to download monthly invoice,medium,portal,billing,invoice download unable to download monthly invoice,51,7,False
+TKT020,blank screen,website shows a blank screen after login,critical,chat,bug,blank screen website shows a blank screen after login,53,9,False
+TKT021,multi user access,need support for multiple user access,low,portal,feature request,multi user access need support for multiple user access,55,9,False
+TKT022,authentication error,two factor authentication is not working,high,email,account,authentication error two factor authentication is not working,61,8,True
+TKT023,cloud charges,unexpected increase in monthly cloud charges,medium,email,billing,cloud charges unexpected increase in monthly cloud charges,58,8,False
+TKT024,checkout crash,application closes during checkout,medium,chat,bug,checkout crash application closes during checkout,49,6,False
+TKT025,automated reports,need automated report scheduling,low,portal,feature request,automated reports need automated report scheduling,50,6,False
+TKT026,admin access,unable to access admin panel after deployment,high,portal,uncategorized,admin access unable to access admin panel after deployment,58,9,False
+TKT027,cloud backup,cloud backup has failed repeatedly,high,email,technical,cloud backup cloud backup has failed repeatedly,47,7,True
+TKT028,tax calculation,incorrect tax amount displayed during payment,high,chat,bug,tax calculation incorrect tax amount displayed during payment,61,8,False
+TKT029,subscription charges,please explain subscription renewal charges,low,email,billing,subscription charges please explain subscription renewal charges,64,7,False
+TKT030,file upload,application freezes when uploading large files,medium,portal,bug,file upload application freezes when uploading large files,58,8,False
+TKT032,network issue,network connection failed repeatedly,medium,portal,uncategorized,network issue network connection failed repeatedly,50,6,True
