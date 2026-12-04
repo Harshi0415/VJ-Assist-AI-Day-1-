@@ -1,4 +1,4 @@
-
+'''
 """
 VJ Assist AI - Day 2 API
 
@@ -71,3 +71,76 @@ def preview_tickets():
     records = df.head(10).to_dict(orient="records")
 
     return records
+'''
+
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from pathlib import Path
+import pandas as pd
+
+from model.predict import predict_ticket_category
+
+BASE_DIR = Path(__file__).resolve().parent
+CSV_PATH = BASE_DIR / "data" / "processed_tickets.csv"
+
+app = FastAPI(
+    title="VJ Assist AI - Smart Support Ticket Classifier",
+    description="API for support ticket preprocessing and ML classification",
+    version="1.0"
+)
+
+
+# Request model for prediction
+class TicketPredictionRequest(BaseModel):
+    text: str
+
+
+# Response model for processed ticket preview
+class TicketPreview(BaseModel):
+    ticket_id: str
+    subject: str
+    description: str
+    priority: str
+    channel: str
+    category: str
+    model_text: str
+    text_length: int
+    word_count: int
+    has_urgent_words: bool
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "VJ Assist AI API is running",
+        "endpoints": ["/tickets/preview", "/predict", "/docs"]
+    }
+
+
+@app.get("/tickets/preview", response_model=list[TicketPreview])
+def preview_tickets():
+    if not CSV_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Processed dataset not found. Run python preprocess.py first."
+        )
+
+    df = pd.read_csv(CSV_PATH)
+    records = df.head(10).to_dict(orient="records")
+
+    return records
+
+
+@app.post("/predict")
+def predict_ticket(request: TicketPredictionRequest):
+
+    try:
+        result = predict_ticket_category(request.text)
+        return result
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error))
