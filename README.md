@@ -1,7 +1,7 @@
 # Day 1: Day 1 - Build the Foundation for Smart Support Ticket Classifier API
 
 SOLUTION :
-VJ Assist AI is a smart support ticket classifier API developed using python and FastAPI.It is designed to help supoort team manage customer support requests efficiently.
+VJ Assist AI is a smart support ticket classifier API developed using python and FastAPI.It is designed to help support team manage customer support requests efficiently.
 For Day-1 ,I developed the backend foundation of the application.The project uses a CSV dataset containing 25 realistic customer support tickets related to web applications,CRMsystems,
 mobile applications and cloud platforms.
 The aplications loads the tickets dataset using pandas and provides REST API endpoints to retieve ticket information.
@@ -47,7 +47,198 @@ Endpoint: /tickets/TKT999
 Result: Returns HTTP 404 with the message "Ticket not found".
 status: passed.
 
-
 All four test cases were executed successfully. The API returned the expected JSON responses and handled invalid ticket IDs correctly.
-
 The Day 1 backend foundation is completed successfully and is ready for further development.
+
+## Day 2 – Data Ingestion and Ticket Preprocessing Pipeline
+### Overview
+On Day 2, the VJ Assist AI project was extended with a data ingestion and preprocessing pipeline. The objective was to read raw customer support tickets, clean and standardize the text, handle missing values, extract useful features, and prepare structured data for machine learning.
+### Objectives
+- Load raw support ticket data from a CSV file using Pandas.
+- Validate the dataset for required columns.
+- Clean and normalize ticket subjects and descriptions.
+- Handle missing and invalid values.
+- Combine subject and description into a single `model_text` field.
+- Generate additional features for machine learning.
+- Save the processed dataset as a CSV file.
+- Create a FastAPI endpoint to preview processed tickets.
+### Project Structure
+```text
+VJ-Assist-AI/
+│
+├── app/
+│   ├── __init__.py
+│   └── main.py
+│
+├── data/
+│   ├── tickets.csv
+│   ├── raw_tickets.csv
+│   └── processed_tickets.csv
+│
+├── models/
+├── utils/
+│
+├── preprocess.py
+├── app.py
+├── test_raw_data.py
+├── test_processed_data.py
+├── requirements.txt
+└── README.md
+```
+
+### Dataset Details
+**Input:** `data/raw_tickets.csv`
+The raw dataset contains 32 support ticket records with the following columns:
+- `ticket_id`
+- `subject`
+- `description`
+- `priority`
+- `channel`
+- `category`
+
+### Data Preprocessing Steps
+1. **Data Loading:** Loaded the raw CSV dataset using Pandas.
+2. **Column Validation:** Checked whether all required columns were present.
+3. **Text Cleaning:** Converted text to lowercase, removed special characters, trimmed whitespace, and normalized spaces.
+4. **Missing Value Handling:**
+   - Missing priority → `medium`
+   - Missing channel → `portal`
+   - Missing category → `uncategorized`
+   - Missing subject and description → removed the record if both were empty.
+5. **Text Combination:** Combined the cleaned subject and description into `model_text`.
+6. **Feature Engineering:** Generated the following features:
+   - `text_length`: Number of characters in the combined text.
+   - `word_count`: Number of words in the combined text.
+   - `has_urgent_words`: Identifies whether the ticket contains words such as urgent, asap, down, error, failed, or issue.
+### Output Dataset
+**Output:** `data/processed_tickets.csv`
+The processed dataset contains 31 records and 10 columns.
+| Metric | Result |
+|---|---:|
+| Original records | 32 |
+| Processed records | 31 |
+| Removed records | 1 |
+| Total columns | 10 |
+| Missing model_text values | 0 |
+### FastAPI Endpoint
+Created a GET endpoint:
+`GET /tickets/preview`
+**Purpose:** Returns the first 10 records from the processed ticket dataset in JSON format.
+To run the Day 2 API:
+```bash
+python preprocess.py
+uvicorn app:app --reload --port 8001
+```
+Open the API documentation:  http://127.0.0.1:8001/docs
+### Testing
+The following test scripts were used:
+- `test_raw_data.py` – Validates the raw dataset and checks missing values.
+- `test_processed_data.py` – Verifies the processed dataset, generated features, and missing values.
+**Verified preprocessing results:**
+- 32 raw records successfully loaded.
+- 1 record removed because both subject and description were empty.
+- 31 processed records generated.
+- No missing values in `model_text` or the generated feature columns.
+### Technologies Used
+- Python
+- Pandas
+- Regular Expressions (Regex)
+- FastAPI
+- Pydantic
+- Uvicorn
+- CSV
+### Day 2 Outcome
+Successfully implemented a modular data ingestion and preprocessing pipeline that transforms raw support tickets into structured, machine-learning-ready data.
+The processed dataset will serve as the input for the machine learning model development phase.
+**Status:** Day 2 – Data Preprocessing Implementation Completed.
+
+
+## Day 3 – Baseline ML Training and Prediction
+### Overview
+Implemented a baseline machine learning system to automatically classify customer support tickets using historical ticket data generated during Day 2.
+### Machine Learning Approach
+- **Feature extraction:** TF-IDF Vectorizer
+- **Classification algorithm:** Logistic Regression
+- **Target variable:** Ticket category
+- **Input feature:** `model_text`
+- **Evaluation:** Accuracy, Precision, Recall and F1-score
+- **Model persistence:** Joblib
+- 
+### Training Results
+| Metric | Result 
+| Total processed tickets | 31 |
+| Training records | 23 |
+| Testing records | 8 |
+| Baseline accuracy | 62.5% |
+
+Note: The dataset is small, so the evaluation metrics are preliminary and should not be considered representative of production performance.
+
+### Model Artifacts
+
+- `artifacts/trained_model.pkl`
+- `artifacts/vectorizer.pkl`
+
+### Prediction API
+**Endpoint:** `POST /predict`
+Example request:
+```json
+{
+  "text": "I was charged twice for my monthly subscription"
+}
+```
+Example response structure:
+```json
+{
+  "predicted_category": "billing",
+  "confidence": 0.24,
+  "probabilities": {
+    "account": 0.15,
+    "billing": 0.24,
+    "bug": 0.16,
+    "feature request": 0.16,
+    "technical": 0.15,
+    "uncategorized": 0.14
+  }
+}
+```
+### How to Run
+Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+Train the model:
+```bash
+python train_model.py
+```
+Test predictions:
+```bash
+python test_predict.py
+```
+Start the API:
+```bash
+uvicorn app:app --reload --port 8001
+```
+Open Swagger documentation:
+http://127.0.0.1:8001/docs
+### Error Handling
+- Empty ticket text returns HTTP 400.
+- Missing request fields return HTTP 422.
+- Missing model artifacts return HTTP 503.
+### Day 3 Outcome
+Successfully implemented a local machine learning training and inference pipeline with reusable model artifacts and a FastAPI prediction endpoint.
+**Status:** Day 3 – Baseline ML Training and Prediction Implemented.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
