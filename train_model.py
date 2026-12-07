@@ -7,7 +7,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report
-
+from evaluation import evaluate_model, save_evaluation_report
+from experiment_tracker import log_experiment
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "processed_tickets.csv"
@@ -72,11 +73,19 @@ def train_model():
     # 8. Evaluate model
     predictions = model.predict(X_test_vectorized)
 
+    # Evaluate the trained model
+    results = evaluate_model(
+    y_true=y_test,
+    y_pred=predictions,
+    labels=model.classes_
+)
+
+
     print("\nModel Training Completed!")
     print("Training records:", len(X_train))
     print("Testing records:", len(X_test))
 
-    print("\nAccuracy:", accuracy_score(y_test, predictions))
+    '''print("\nAccuracy:", accuracy_score(y_test, predictions))
 
     print("\nClassification Report:")
     print(
@@ -86,7 +95,27 @@ def train_model():
             labels=model.classes_,
             zero_division=0
         )
-    )
+    )'''
+    print("\nEvaluation Results:")
+    print("Accuracy:", results["accuracy"])
+    print("Macro Precision:", results["macro_precision"])
+    print("Macro Recall:", results["macro_recall"])
+    print("Macro F1 Score:", results["macro_f1_score"])
+
+    print("\nPer-Class Metrics:")
+    for category, metrics in results["per_class_metrics"].items():
+        print(category, metrics)
+
+# Save evaluation reports
+    save_evaluation_report(results)
+    # Save this training run in experiment history
+    log_experiment(
+    model_name="LogisticRegression + TF-IDF",
+    dataset_size=len(df),
+    metrics=results,
+    notes="Day 4 baseline model evaluation"
+)
+
 
     # 9. Save model and vectorizer
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)

@@ -49,8 +49,12 @@ def predict_ticket_category(text):
 
     confidence = round(float(max(probabilities)), 4)
 
+    MANUAL_REVIEW_THRESHOLD = 0.60
+
     return {
-        "predicted_category": prediction,
-        "confidence": confidence,
-        "probabilities": scores
-    }
+    "predicted_label": str(prediction),
+    "predicted_category": str(prediction),
+    "confidence": confidence,
+    "manual_review": confidence < MANUAL_REVIEW_THRESHOLD,
+    "probabilities": scores
+}
