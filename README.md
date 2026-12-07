@@ -229,6 +229,93 @@ Successfully implemented a local machine learning training and inference pipelin
 **Status:** Day 3 – Baseline ML Training and Prediction Implemented.
 
 
+## Day 4 – Model Evaluation, Experiment Tracking and Confidence-Aware Predictions
+
+### 1. Model Evaluation
+
+Evaluated the TF-IDF + Logistic Regression classification model using:
+
+- Accuracy
+- Macro Precision
+- Macro Recall
+- Macro F1-score
+- Per-class Precision, Recall and F1-score
+- Confusion Matrix
+
+**Evaluation Results**
+
+| Metric | Score |
+|---|---:|
+| Accuracy | 0.625 |
+| Macro Precision | 0.5833 |
+| Macro Recall | 0.5000 |
+| Macro F1-score | 0.5000 |
+
+### 2. Evaluation Reports
+
+Generated and saved:
+
+- `reports/metrics_latest.json`
+- `reports/confusion_matrix.json`
+
+### 3. Experiment Tracking
+
+Implemented experiment tracking using `experiment_tracker.py`.
+
+Saved training history in:
+
+- `reports/experiments.json`
+
+Recorded model name, timestamp, dataset size, evaluation metrics and experiment notes.
+
+Successfully recorded and compared two training runs using Macro F1-score.
+
+### 4. Confidence-Aware Predictions
+
+Implemented a confidence threshold of 0.60.
+
+- Confidence below 0.60: Manual review required.
+- Confidence equal to or above 0.60: Manual review not required.
+
+Prediction responses include:
+
+- `predicted_label`
+- `predicted_category`
+- `confidence`
+- `manual_review`
+- `probabilities`
+
+### 5. API Integration
+
+Integrated the ML prediction function with FastAPI.
+
+**Endpoint:** `POST /predict`
+
+**Request example:**
+
+```json
+{
+  "text": "My payment was deducted twice"
+}
+```
+
+### 6. API Testing Results
+
+| Test Case | Predicted Category | Confidence | Manual Review |
+|---|---|---:|---|
+| Payment deducted twice | billing | 0.2522 | true |
+| Application crashes on login | bug | 0.2333 | true |
+| Something is not working properly | account | 0.2792 | true |
+
+All three API requests returned HTTP 200 successfully.
+
+### 7. Conclusion
+
+Completed model evaluation, experiment tracking, experiment comparison and confidence-aware predictions.
+
+Integrated the prediction functionality into the FastAPI application and successfully tested three support ticket examples, including vague input.
+
+**Day 4 Status: Completed.**
 
 
 
