@@ -317,6 +317,55 @@ Integrated the prediction functionality into the FastAPI application and success
 
 **Day 4 Status: Completed.**
 
+## Day 5 - Explainable Inference and Error Analysis Dashboard
+
+### Features Implemented
+
+1. Explainable ML predictions with:
+   - Predicted category
+   - Confidence score
+   - Top contributing text features
+   - Class probability scores
+   - Review-required flag
+
+2. Configurable confidence threshold (default: 0.60).
+
+3. Reviewer feedback logging using CSV.
+
+4. Validation analysis:
+   - Overall accuracy
+   - Class-wise accuracy
+   - Common misclassifications
+   - Low-confidence prediction count
+
+5. Interactive browser-viewable HTML error analysis dashboard.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/predict` | Predict ticket category |
+| POST | `/feedback` | Save reviewer feedback |
+| GET | `/analysis/summary` | Get validation analysis |
+| GET | `/dashboard` | View error analysis dashboard |
+
+### Validation Results
+
+- Validation samples: 25
+- Provisional accuracy: 28%
+- Low-confidence cases: 25
+- Feedback records: 3
+
+Note: Validation category mapping is approximate. These results should not be treated as final production model performance.
+
+### Run the Application
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Swagger documentation: http://127.0.0.1:8000/docs
+
 
 
 
