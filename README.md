@@ -363,11 +363,225 @@ Note: Validation category mapping is approximate. These results should not be tr
 ```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-
 Swagger documentation: http://127.0.0.1:8000/docs
 
+## Day 6 – Human-in-the-Loop Review Queue, Model Versioning and Controlled Retraining
 
+### 1. Overview
 
+On Day 6, the VJ Assist AI Smart Support Ticket Classifier API was extended with a Human-in-the-Loop (HITL) review system, model version management, and controlled model retraining.
+
+The objective was to improve prediction reliability by allowing human reviewers to verify low-confidence predictions, correct incorrect classifications, and use only approved feedback for future model training.
+
+### 2. Human-in-the-Loop Review Queue
+
+Implemented a persistent review queue to store tickets that require manual verification.
+
+**Features:**
+- Automatically adds low-confidence predictions to the review queue.
+- Adds disputed feedback when the corrected label differs from the predicted label.
+- Generates a unique review ticket ID.
+- Stores prediction details, confidence score, source, and review status.
+- Supports three reviewer actions:
+  - Approve
+  - Reject
+  - Defer
+- Records reviewer name, comments, and review timestamp.
+- Requires a corrected label when approving a ticket.
+
+**Review Queue Storage:**
+
+`data/review_queue/review_queue.json`
+
+**Review record fields:**
+- `ticket_id`
+- `text`
+- `predicted_category`
+- `confidence`
+- `source`
+- `suggested_label`
+- `status`
+- `reviewer`
+- `review_comment`
+- `created_at`
+- `reviewed_at`
+
+### 3. Feedback Integration
+
+Extended the existing `/feedback` endpoint to identify disputed predictions.
+
+When the corrected label differs from the predicted label, the feedback is automatically added to the human review queue.
+
+**Endpoint:** `POST /feedback`
+
+**Example request:**
+
+```json
+{
+  "ticket_text": "I cannot access my employee account",
+  "predicted_label": "billing",
+  "confidence": 0.1919,
+  "corrected_label": "account",
+  "reviewer_notes": "The issue is related to account access"
+}
+```
+
+The API successfully saved the feedback and generated review ticket `REV-E9BF8D74`.
+
+The reviewer approved the ticket with the corrected label `account`.
+
+### 4. Review Queue API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/review-queue` | Retrieve all review queue records |
+| POST | `/review-queue/{ticket_id}/approve` | Approve a ticket with a corrected label |
+| POST | `/review-queue/{ticket_id}/reject` | Reject a review ticket |
+| POST | `/review-queue/{ticket_id}/defer` | Defer a ticket for further investigation |
+
+### 5. Model Versioning and Registry
+
+Implemented model version tracking to maintain multiple trained model versions without overwriting previous artifacts.
+
+**Model registry:** `metadata/model_registry.json`
+
+**Active model metadata:** `metadata/active_model.json`
+
+The registry stores:
+- Model version ID
+- Training timestamp
+- Dataset version
+- Model artifact path
+- Vectorizer artifact path
+- Evaluation metrics
+- Active or inactive status
+
+Created separate model artifacts for each retraining version.
+
+**Generated model artifacts:**
+- `models/v2_model.pkl`
+- `models/v2_vectorizer.pkl`
+- `models/v3_model.pkl`
+- `models/v3_vectorizer.pkl`
+
+### 6. Controlled Model Retraining
+
+Implemented a controlled retraining pipeline in `model/retraining.py`.
+
+**Retraining workflow:**
+
+1. Load the original processed ticket dataset.
+2. Separate the training and validation datasets.
+3. Retrieve only approved reviewer corrections.
+4. Add approved feedback to the training dataset.
+5. Evaluate the currently active model.
+6. Train a new TF-IDF and Logistic Regression model.
+7. Evaluate the new model using the same validation dataset.
+8. Save the new model and vectorizer as separate versioned artifacts.
+9. Update the model registry.
+10. Generate a retraining report.
+
+Rejected and deferred tickets are excluded from retraining.
+
+**Retraining endpoint:** `POST /models/retrain`
+
+### 7. Model Activation
+
+Implemented an endpoint to activate a selected registered model version.
+
+**Endpoint:** `POST /models/activate/{version_id}`
+
+The activation process:
+- Checks whether the requested model version exists.
+- Verifies that its model and vectorizer artifacts are available.
+- Updates active model metadata.
+- Reloads the selected model for prediction.
+- Updates model registry statuses.
+
+Newly trained models are not activated automatically. Activation requires an explicit API request.
+
+### 8. Retraining Results
+
+Successfully completed two controlled retraining experiments.
+
+**Version v2:**
+
+| Metric | Result |
+|---|---:|
+| Original training samples | 23 |
+| Approved feedback samples | 1 |
+| Total training samples | 24 |
+| Validation samples | 8 |
+| Old model accuracy | 62.5% |
+| New model accuracy | 50% |
+| Old Macro F1 | 0.6000 |
+| New Macro F1 | 0.4476 |
+
+**Version v3:**
+
+| Metric | Result |
+|---|---:|
+| Original training samples | 23 |
+| Approved feedback samples | 2 |
+| Total training samples | 25 |
+| Validation samples | 8 |
+| Old model accuracy | 62.5% |
+| New model accuracy | 50% |
+| Old Macro F1 | 0.6000 |
+| New Macro F1 | 0.4476 |
+
+### 9. Model Version Decision
+
+The newly trained versions v2 and v3 achieved lower validation performance than the existing v1 model.
+
+Therefore:
+- v1 remains the active model.
+- v2 remains inactive.
+- v3 remains inactive.
+- Previous model artifacts are preserved.
+- The active model is not replaced automatically after retraining.
+
+**Current active version:** `v1`
+
+**Important:** The validation dataset contains only 8 samples. These evaluation results are preliminary and should not be considered representative of production performance. A larger and more diverse labelled dataset is required for reliable evaluation.
+
+### 10. Retraining Reports
+
+Generated retraining reports:
+
+- `reports/retraining_report_v2.json`
+- `reports/retraining_report_v3.json`
+
+Each report records:
+- Version ID
+- Training timestamp
+- Original training sample count
+- Approved feedback sample count
+- Total training sample count
+- Validation sample count
+- Old model metrics
+- New model metrics
+- Active model version
+- Activation status
+
+### 11. Technologies Used
+
+- Python
+- FastAPI
+- Pydantic
+- Pandas
+- Scikit-learn
+- TF-IDF Vectorizer
+- Logistic Regression
+- Joblib
+- JSON
+- CSV
+- Uvicorn
+
+### 12. Day 6 Outcome
+Successfully implemented a Human-in-the-Loop review workflow, disputed feedback integration, model version registry, versioned model artifact storage, and controlled retraining using approved reviewer corrections.
+The system now supports a reviewer-assisted machine learning workflow in which low-confidence predictions can be verified by humans and approved corrections can be used for future training experiments.
+**Day 6 Status: Completed.**
 
 
 
