@@ -1,0 +1,18 @@
+{
+    "version_id": "v2",
+    "training_time": "2026-12-09T10:40:32.822209+00:00",
+    "original_training_samples": 23,
+    "approved_feedback_samples": 1,
+    "total_training_samples": 24,
+    "validation_samples": 8,
+    "old_metrics": {
+        "accuracy": 0.625,
+        "macro_f1": 0.6
+    },
+    "new_metrics": {
+        "accuracy": 0.5,
+        "macro_f1": 0.4476
+    },
+    "active_version": "v1",
+    "activation_status": "not activated"
+}

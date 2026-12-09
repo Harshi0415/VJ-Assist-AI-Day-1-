@@ -1,0 +1,59 @@
+{
+    "active_version": "v1",
+    "versions": [
+        {
+            "version_id": "v1",
+            "training_time": null,
+            "dataset_version": "day5-baseline",
+            "model_path": "artifacts/trained_model.pkl",
+            "vectorizer_path": "artifacts/vectorizer.pkl",
+            "metrics_summary": {
+                "validation_accuracy": 0.28,
+                "validation_samples": 25,
+                "low_confidence_count": 25,
+                "metric_note": "Provisional result based on approximate category mapping"
+            },
+            "status": "active"
+        },
+        {
+            "version_id": "v2",
+            "training_time": "2026-12-09T10:40:32.822209+00:00",
+            "dataset_version": "processed_tickets+1_approved_feedback",
+            "model_path": "models/v2_model.pkl",
+            "vectorizer_path": "models/v2_vectorizer.pkl",
+            "metrics_summary": {
+                "old_model": {
+                    "accuracy": 0.625,
+                    "macro_f1": 0.6
+                },
+                "new_model": {
+                    "accuracy": 0.5,
+                    "macro_f1": 0.4476
+                },
+                "validation_samples": 8,
+                "approved_feedback_samples": 1
+            },
+            "status": "inactive"
+        },
+        {
+            "version_id": "v3",
+            "training_time": "2026-12-09T10:48:35.260197+00:00",
+            "dataset_version": "processed_tickets+2_approved_feedback",
+            "model_path": "models/v3_model.pkl",
+            "vectorizer_path": "models/v3_vectorizer.pkl",
+            "metrics_summary": {
+                "old_model": {
+                    "accuracy": 0.625,
+                    "macro_f1": 0.6
+                },
+                "new_model": {
+                    "accuracy": 0.5,
+                    "macro_f1": 0.4476
+                },
+                "validation_samples": 8,
+                "approved_feedback_samples": 2
+            },
+            "status": "inactive"
+        }
+    ]
+}

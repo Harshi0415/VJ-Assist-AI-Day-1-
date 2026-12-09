@@ -2,3 +2,4 @@ ticket_text,predicted_label,confidence,corrected_label,reviewer_notes,timestamp
 My payment was deducted twice,billing,0.2522,billing,Verified by reviewer,2026-12-08T10:02:02.363573+00:00
 My payment was deducted twice,billing,0.2522,billing,Verified by reviewer,2026-12-08T10:02:07.267750+00:00
 The server response is very slow,technical,0.2579,technical,Verified during Day 5 prediction testing,2026-12-08T10:14:50.218969+00:00
+I cannot access my employee account,billing,0.1919,account,The issue is related to account access,2026-12-09T10:46:31.065111+00:00

@@ -1,0 +1,5 @@
+{
+    "active_version": "v1",
+    "model_path": "artifacts/trained_model.pkl",
+    "vectorizer_path": "artifacts/vectorizer.pkl"
+}

@@ -1,4 +1,4 @@
-
+'''
 import joblib
 import numpy as np
 from pathlib import Path
@@ -20,7 +20,48 @@ try:
     vectorizer = joblib.load(VECTORIZER_PATH)
     print("ML model and vectorizer loaded successfully!")
 except FileNotFoundError:
-    print("Model artifacts not found. Run python train_model.py first.")
+    print("Model artifacts not found. Run python train_model.py first.")'''
+
+
+import json
+import joblib
+import numpy as np
+
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+ACTIVE_MODEL_PATH = BASE_DIR / "metadata" / "active_model.json"
+
+REVIEW_THRESHOLD = 0.60
+TOP_FEATURES_COUNT = 5
+
+model = None
+vectorizer = None
+
+
+def reload_active_model():
+    global model, vectorizer
+
+    with open(ACTIVE_MODEL_PATH, "r", encoding="utf-8") as file:
+        metadata = json.load(file)
+
+    model_path = BASE_DIR / metadata["model_path"]
+    vectorizer_path = BASE_DIR / metadata["vectorizer_path"]
+
+    model = joblib.load(model_path)
+    vectorizer = joblib.load(vectorizer_path)
+
+    print(
+        f"Active model {metadata['active_version']} loaded successfully!"
+    )
+
+
+try:
+    reload_active_model()
+except FileNotFoundError:
+    print("Model artifacts not found. Train the model first.")
+
+
 
 
 def get_prediction_explanation(text):

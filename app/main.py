@@ -8,7 +8,12 @@ from datetime import datetime, timezone
 from typing import Optional
 from fastapi.responses import HTMLResponse
 from validation_analysis import run_validation_analysis
-
+from review_queue import add_to_review_queue
+import json
+from review_queue import load_review_queue, save_review_queue
+import joblib
+from model import predict
+from model.retraining import retrain_model
 
 app = FastAPI(title="VJ Assist AI API")
 
@@ -17,6 +22,8 @@ app = FastAPI(title="VJ Assist AI API")
 BASE_DIR = Path(__file__).resolve().parent.parent
 CSV_PATH = BASE_DIR / "data" / "tickets.csv"
 FEEDBACK_PATH = BASE_DIR / "data" / "feedback_log.csv"
+MODEL_REGISTRY_PATH = BASE_DIR / "metadata" / "model_registry.json"
+ACTIVE_MODEL_PATH = BASE_DIR / "metadata" / "active_model.json"
 
 df = pd.read_csv(CSV_PATH,dtype=str)
 #df = pd.DataFrame()
@@ -69,6 +76,23 @@ def get_ticket(ticket_id: str):
 def predict_ticket(request: PredictionRequest):
     try:
         result = predict_ticket_category(request.text)
+        # Day 6 review queue threshold
+        review_threshold = 0.65
+        result["review_required"] = result["confidence"] < review_threshold
+
+        if result["review_required"]:
+            queue_record = add_to_review_queue(
+                text=request.text,
+                predicted_category=result["predicted_label"],
+                confidence=result["confidence"],
+                source="prediction"
+            )
+
+            result["review_status"] = "pending"
+            result["review_ticket_id"] = queue_record["ticket_id"]
+        else:
+            result["review_status"] = "not_required"
+            result["review_ticket_id"] = None
         return result
 
     except ValueError as error:
@@ -108,10 +132,27 @@ def save_feedback(request: FeedbackRequest):
             writer.writeheader()
 
         writer.writerow(record)
+        review_record = None
+        # Queue disputed feedback for human review
+        if (
+        request.corrected_label
+        and request.corrected_label.strip().lower()
+        != request.predicted_label.strip().lower()):
+            review_record = add_to_review_queue(
+            text=request.ticket_text,
+            predicted_category=request.predicted_label,
+            confidence=request.confidence,
+            source="feedback",
+            suggested_label=request.corrected_label.strip()
+        )
 
     return {
         "message": "Feedback saved successfully",
-        "feedback": record
+        "feedback": record,
+        "review_required": review_record is not None,
+        "review_ticket_id": (
+            review_record["ticket_id"] if review_record else None
+        )
     }
 
 @app.get("/analysis/summary")
@@ -219,3 +260,166 @@ def dashboard():
     </body>
     </html>
     """
+
+class ReviewActionRequest(BaseModel):
+    reviewer: str
+    comment: Optional[str] = None
+    corrected_label: Optional[str] = None
+
+
+
+
+@app.get("/review-queue")
+def get_review_queue():
+    records = load_review_queue()
+
+    return {
+        "total": len(records),
+        "records": records
+    }
+
+
+def update_review_status(ticket_id, request, new_status):
+    records = load_review_queue()
+
+    for record in records:
+        if record["ticket_id"] == ticket_id:
+
+            if record["status"] not in ["pending", "deferred"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This ticket has already been reviewed."
+                )
+
+            if new_status == "approved" and (
+    not request.corrected_label
+    or not request.corrected_label.strip()):
+                raise HTTPException(
+                status_code=400,
+                detail="A valid corrected label is required for approval."
+        )
+
+            record["status"] = new_status
+            record["reviewer"] = request.reviewer
+            record["review_comment"] = request.comment
+            record["reviewed_at"] = datetime.now(timezone.utc).isoformat()
+
+            if new_status == "approved":
+                record["suggested_label"] = request.corrected_label.strip()
+
+            save_review_queue(records)
+
+            return {
+                "message": f"Ticket {new_status} successfully",
+                "record": record
+            }
+
+    raise HTTPException(status_code=404, detail="Review ticket not found")
+
+
+@app.post("/review-queue/{ticket_id}/approve")
+def approve_review(ticket_id: str, request: ReviewActionRequest):
+    return update_review_status(ticket_id, request, "approved")
+
+
+@app.post("/review-queue/{ticket_id}/reject")
+def reject_review(ticket_id: str, request: ReviewActionRequest):
+    return update_review_status(ticket_id, request, "rejected")
+
+
+@app.post("/review-queue/{ticket_id}/defer")
+def defer_review(ticket_id: str, request: ReviewActionRequest):
+    return update_review_status(ticket_id, request, "deferred")
+
+
+@app.get("/models/versions")
+def get_model_versions():
+    with open(MODEL_REGISTRY_PATH, "r", encoding="utf-8") as file:
+        registry = json.load(file)
+
+    return registry
+
+
+@app.post("/models/activate/{version_id}")
+def activate_model(version_id: str):
+    with open(MODEL_REGISTRY_PATH, "r", encoding="utf-8") as file:
+        registry = json.load(file)
+
+    selected_version = next(
+        (
+            version for version in registry["versions"]
+            if version["version_id"] == version_id
+        ),
+        None
+    )
+
+    if selected_version is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Model version not found"
+        )
+
+    model_path = BASE_DIR / selected_version["model_path"]
+    vectorizer_path = BASE_DIR / selected_version["vectorizer_path"]
+
+    if not model_path.exists() or not vectorizer_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Model artifacts not found"
+        )
+
+    # Save previous active version
+    previous_version = registry["active_version"]
+
+    # Update active model metadata
+    active_metadata = {
+        "active_version": version_id,
+        "model_path": selected_version["model_path"],
+        "vectorizer_path": selected_version["vectorizer_path"]
+    }
+
+    with open(ACTIVE_MODEL_PATH, "w", encoding="utf-8") as file:
+        json.dump(active_metadata, file, indent=4)
+
+    # Reload model in prediction module
+    try:
+        predict.reload_active_model()
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Model loading failed: {str(error)}"
+        )
+
+    # Update registry statuses
+    for version in registry["versions"]:
+        version["status"] = (
+            "active" if version["version_id"] == version_id
+            else "inactive"
+        )
+
+    registry["active_version"] = version_id
+
+    with open(MODEL_REGISTRY_PATH, "w", encoding="utf-8") as file:
+        json.dump(registry, file, indent=4)
+
+    return {
+        "message": "Model activated successfully",
+        "previous_version": previous_version,
+        "active_version": version_id
+    }
+
+
+@app.post("/models/retrain")
+def retrain():
+    try:
+        report = retrain_model()
+        return {
+            "message": "Model retraining completed",
+            "report": report
+        }
+
+    except (ValueError, RuntimeError, FileNotFoundError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
