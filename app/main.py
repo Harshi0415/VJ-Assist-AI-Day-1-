@@ -14,8 +14,21 @@ from review_queue import load_review_queue, save_review_queue
 import joblib
 from model import predict
 from model.retraining import retrain_model
+from app.logger import logger
+from app.config import CONFIG
 
 app = FastAPI(title="VJ Assist AI API")
+
+@app.on_event("startup")
+def startup_event():
+    logger.info("VJ Assist AI API started successfully")
+
+
+@app.on_event("shutdown")
+def shutdown_event():
+    logger.info("VJ Assist AI API shutting down")
+
+
 
 # TODO: load CSV from data/tickets.csv
 
@@ -41,6 +54,9 @@ class Ticket(BaseModel):
 class PredictionRequest(BaseModel):
     text: str
 
+class BatchPredictionRequest(BaseModel):
+    texts: list[str]   
+
 class FeedbackRequest(BaseModel):
     ticket_text: str
     predicted_label: str
@@ -50,6 +66,8 @@ class FeedbackRequest(BaseModel):
 
 @app.get("/health")
 def health():
+    logger.info("Health check endpoint accessed")
+
     return {
         "status": "ok", 
         "message": "VJ Assist Ai API is working",
@@ -72,13 +90,27 @@ def get_ticket(ticket_id: str):
     return ticket.iloc[0].to_dict()
 
 
+
 @app.post("/predict")
 def predict_ticket(request: PredictionRequest):
     try:
+        # 1. Log incoming prediction request
+        logger.info("Ticket prediction request received")
+
         result = predict_ticket_category(request.text)
+
+        # 2. Log successful prediction
+        logger.info(
+            "Prediction completed: category=%s, confidence=%.4f",
+            result["predicted_label"],
+            result["confidence"]
+        )
+
         # Day 6 review queue threshold
-        review_threshold = 0.65
-        result["review_required"] = result["confidence"] < review_threshold
+        review_threshold = CONFIG["review_threshold"]
+        result["review_required"] = (
+            result["confidence"] < review_threshold
+        )
 
         if result["review_required"]:
             queue_record = add_to_review_queue(
@@ -90,26 +122,112 @@ def predict_ticket(request: PredictionRequest):
 
             result["review_status"] = "pending"
             result["review_ticket_id"] = queue_record["ticket_id"]
+
         else:
             result["review_status"] = "not_required"
             result["review_ticket_id"] = None
+
         return result
 
     except ValueError as error:
+        # 3. Log validation errors
+        logger.warning(
+            "Prediction validation failed: %s", error
+        )
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
         )
 
     except RuntimeError as error:
+        # 4. Log runtime errors with traceback
+        logger.exception("Prediction runtime error")
+
         raise HTTPException(
             status_code=500,
             detail=str(error)
         )
 
 
+@app.post("/predict/batch")
+def predict_batch(request: BatchPredictionRequest):
+    logger.info("Batch prediction request received")
+
+    if not request.texts:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one ticket text is required"
+        )
+
+    if len(request.texts) > 50:
+        raise HTTPException(
+            status_code=400,
+            detail="Maximum 50 tickets allowed per batch"
+        )
+
+    if any(not isinstance(text, str) or not text.strip()
+           for text in request.texts):
+        raise HTTPException(
+            status_code=400,
+            detail="Ticket texts cannot be empty"
+        )
+
+    results = []
+
+    try:
+        for index, ticket_text in enumerate(request.texts, start=1):
+            result = predict_ticket_category(ticket_text)
+
+            review_threshold = CONFIG["review_threshold"]
+            result["review_required"] = (
+                result["confidence"] < review_threshold
+            )
+
+            if result["review_required"]:
+                queue_record = add_to_review_queue(
+                    text=ticket_text,
+                    predicted_category=result["predicted_label"],
+                    confidence=result["confidence"],
+                    source="batch_prediction"
+                )
+
+                result["review_status"] = "pending"
+                result["review_ticket_id"] = queue_record["ticket_id"]
+            else:
+                result["review_status"] = "not_required"
+                result["review_ticket_id"] = None
+
+            results.append({
+                "ticket_number": index,
+                "text": ticket_text,
+                "prediction": result
+            })
+
+        logger.info(
+            "Batch prediction completed successfully: %s tickets",
+            len(results)
+        )
+
+        return {
+            "total_tickets": len(results),
+            "successful_predictions": len(results),
+            "results": results
+        }
+
+    except (ValueError, RuntimeError) as error:
+        logger.exception("Batch prediction failed")
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
 @app.post("/feedback")
 def save_feedback(request: FeedbackRequest):
+
+    logger.info("Reviewer feedback submission received")
 
     FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
 
@@ -132,19 +250,27 @@ def save_feedback(request: FeedbackRequest):
             writer.writeheader()
 
         writer.writerow(record)
-        review_record = None
-        # Queue disputed feedback for human review
-        if (
+
+    review_record = None
+
+    # Queue disputed feedback for human review
+    if (
         request.corrected_label
         and request.corrected_label.strip().lower()
-        != request.predicted_label.strip().lower()):
-            review_record = add_to_review_queue(
+        != request.predicted_label.strip().lower()
+    ):
+        review_record = add_to_review_queue(
             text=request.ticket_text,
             predicted_category=request.predicted_label,
             confidence=request.confidence,
             source="feedback",
             suggested_label=request.corrected_label.strip()
         )
+
+    logger.info(
+        "Feedback saved successfully. Review required: %s",
+        review_record is not None
+    )
 
     return {
         "message": "Feedback saved successfully",
@@ -340,8 +466,63 @@ def get_model_versions():
     return registry
 
 
+
+@app.get("/models/active")
+def get_active_model():
+    logger.info("Active model information requested")
+
+    try:
+        with open(ACTIVE_MODEL_PATH, "r", encoding="utf-8") as file:
+            active_metadata = json.load(file)
+
+        with open(MODEL_REGISTRY_PATH, "r", encoding="utf-8") as file:
+            registry = json.load(file)
+
+        active_version = active_metadata["active_version"]
+
+        model_details = next(
+            (
+                version for version in registry["versions"]
+                if version["version_id"] == active_version
+            ),
+            None
+        )
+
+        if model_details is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Active model not found in registry"
+            )
+
+        logger.info(
+            "Active model information retrieved: %s",
+            active_version
+        )
+
+        return {
+            "active_version": active_version,
+            "model_path": active_metadata["model_path"],
+            "vectorizer_path": active_metadata["vectorizer_path"],
+            "training_time": model_details.get("training_time"),
+            "dataset_version": model_details.get("dataset_version"),
+            "metrics_summary": model_details.get("metrics_summary", {}),
+            "status": model_details.get("status")
+        }
+
+    except FileNotFoundError:
+        logger.exception("Model metadata file not found")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Model metadata file not found"
+        )
+
+
+
 @app.post("/models/activate/{version_id}")
 def activate_model(version_id: str):
+    logger.info("Model activation requested: %s", version_id)
+
     with open(MODEL_REGISTRY_PATH, "r", encoding="utf-8") as file:
         registry = json.load(file)
 
@@ -385,6 +566,7 @@ def activate_model(version_id: str):
     try:
         predict.reload_active_model()
     except Exception as error:
+        logger.exception("Model loading failed")
         raise HTTPException(
             status_code=500,
             detail=f"Model loading failed: {str(error)}"
@@ -402,6 +584,8 @@ def activate_model(version_id: str):
     with open(MODEL_REGISTRY_PATH, "w", encoding="utf-8") as file:
         json.dump(registry, file, indent=4)
 
+    
+    logger.info("Model activated successfully: %s", version_id)
     return {
         "message": "Model activated successfully",
         "previous_version": previous_version,
@@ -409,16 +593,24 @@ def activate_model(version_id: str):
     }
 
 
+
 @app.post("/models/retrain")
 def retrain():
+    logger.info("Model retraining requested")
+
     try:
         report = retrain_model()
+
+        logger.info("Model retraining completed successfully")
+
         return {
             "message": "Model retraining completed",
             "report": report
         }
 
     except (ValueError, RuntimeError, FileNotFoundError) as error:
+        logger.exception("Model retraining failed")
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
